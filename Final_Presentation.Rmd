@@ -1,11 +1,9 @@
 ---
-title: "Statistical Computing"
-author: "Shantanu Madaboosi"
+title: ""
+author: ""
 output: 
-  ioslides_presentation:
+  html_document:
     css: styles.css
-    smaller: yes
-    widescreen: yes
 runtime: shiny
 ---
 
@@ -16,12 +14,111 @@ library(ggplot2)
 library(shinyWidgets)
 library(shinyAce)
 library(shinyjs)
+
+# Read-only code editor sized to its number of lines (no blank space, no scroll bars).
+# The starting height is estimated from the line count; the script in fitStyles
+# then sets it to the exact height of the code, including any wrapped lines.
+codeEditor <- function(id, value) {
+  value <- trimws(value)
+  nlines <- length(strsplit(value, "\n", fixed = TRUE)[[1]])
+  aceEditor(id,
+            value = value,
+            mode = 'r',
+            theme = 'tomorrow_night',
+            readOnly = TRUE,
+            wordWrap = TRUE,
+            fontSize = 12,
+            height = paste0(nlines * 18 + 20, "px"))
+}
+
+# Output boxes size to their contents instead of scrolling,
+# and every code editor is resized to fit exactly the lines it shows
+fitStyles <- tags$head(
+  tags$style(HTML(
+    "pre.shiny-text-output { font-size: 12px; max-height: none; overflow: visible; }
+     pre.shiny-text-output.wrap-text { white-space: pre-wrap !important; word-break: break-word; }
+     html, body { overflow: hidden; }
+
+     /* Dark theme matching boosi.org */
+     html, body { background: #131313; color: #f2f2f2;
+                  font-family: 'Segoe UI', system-ui, sans-serif; }
+     label, .control-label { color: #f2f2f2; font-weight: 600; }
+     .well { background: #1c1c1f; border: 1px solid #2c2c31; border-radius: 12px; box-shadow: none; }
+     .form-control { background: #131313; color: #f2f2f2; border: 1px solid #2c2c31; border-radius: 8px; box-shadow: none; }
+     .form-control:focus { border-color: #6fd3c9; box-shadow: 0 0 0 2px rgba(111, 211, 201, 0.25); }
+     .btn, .btn-default { color: #0f1414; font-weight: 600; border: 0; border-radius: 999px; padding: 7px 16px;
+                          background: linear-gradient(90deg, #6fd3c9, #9fe6de); }
+     .btn:hover, .btn:focus, .btn:active, .btn-default:hover, .btn-default:focus, .btn-default:active {
+       color: #0f1414; background: linear-gradient(90deg, #6fd3c9, #9fe6de); filter: brightness(1.08); outline: none; }
+     pre, pre.shiny-text-output { background: #1c1c1f; color: #f2f2f2; border: 1px solid #2c2c31; border-radius: 8px; }
+     .shiny-text-output:not(pre) { color: #a9a9b2; }
+     .shiny-ace { border: 1px solid #2c2c31; border-radius: 8px; }
+     .shiny-ace, .shiny-ace .ace_gutter, .shiny-ace .ace_scroller { background: #1c1c1f !important; }
+     .shiny-ace .ace_gutter { color: #a9a9b2 !important; }
+     .shiny-ace .ace_marker-layer .ace_active-line,
+     .shiny-ace .ace_gutter-active-line { background: transparent !important; }
+     .shiny-progress-notification .progress-text { background: #1c1c1f; color: #f2f2f2; }
+     .shiny-notification { background: #1c1c1f; color: #f2f2f2; border: 1px solid #2c2c31; }
+     .progress-bar { background: #6fd3c9; }"
+  )),
+  tags$script(HTML(
+    "function fitAceEditors() {
+       document.querySelectorAll('.shiny-ace').forEach(function (el) {
+         var ed = el.env && el.env.editor;
+         if (!ed || ed.__fitted) return;
+         ed.setOptions({ minLines: 1, maxLines: Infinity });
+         ed.__fitted = true;
+         ed.resize(true);
+       });
+     }
+     $(document).on('shiny:connected', function () { setTimeout(fitAceEditors, 0); });
+     $(window).on('load resize', fitAceEditors);
+     setInterval(fitAceEditors, 500);"
+  ))
+)
+
+# Chart colors matching the page
+siteAccent <- "#6fd3c9"
+siteTheme <- theme_minimal(base_size = 13) +
+  theme(
+    plot.background  = element_rect(fill = "#131313", colour = NA),
+    panel.background = element_rect(fill = "#1c1c1f", colour = NA),
+    panel.grid.major = element_line(colour = "#2c2c31"),
+    panel.grid.minor = element_blank(),
+    text             = element_text(colour = "#f2f2f2"),
+    axis.text        = element_text(colour = "#a9a9b2"),
+    plot.margin      = margin(10, 10, 10, 10)
+  )
+
+# Print with a narrower line width so long vectors don't overflow half-width columns
+printNarrow <- function(x, width = 40) {
+  old <- options(width = width)
+  on.exit(options(old))
+  print(x)
+}
+```
+
+```{js}
+// Resize each embedded app's frame to fit its content, so the page scrolls
+// as one document instead of each section having its own scroll bars.
+setInterval(function () {
+  document.querySelectorAll('iframe').forEach(function (f) {
+    try {
+      var body = f.contentDocument && f.contentDocument.body;
+      if (!body) return;
+      var h = Math.ceil(body.getBoundingClientRect().height) + 20;
+      f.setAttribute('scrolling', 'no');
+      if (Math.abs(f.offsetHeight - h) > 2) f.style.height = h + 'px';
+    } catch (e) {}
+  });
+}, 300);
 ```
 
 
-***********************************
-##### Metropolish-Hastings Random Walk
-Poisson random variable with parameter $\lambda$.
+# {.tabset .tabset-fade}
+
+## Random Walk
+$$Poisson \ random \ variable \ with\  parameter \ \lambda$$
 ```{r}
 
 target <- function(x,l){
@@ -44,32 +141,24 @@ mcmc <- function(n,l){
   curr
 }
 
-funcmcmc <- aceEditor("mcmc",
-                      value = paste('target <- ',paste(format(target), 
-                                                       collapse = '\n'),
-                                    '\n\nmcmc <- ',
-                                    paste(format(mcmc),
-                                          collapse = '\n')),
-                      mode = 'r',
-                      theme = 'dawn',
-                      readOnly = TRUE,
-                      height = '220px')
+funcmcmc <- codeEditor("mcmc",
+                       value = paste('target <- ',paste(format(target),
+                                                        collapse = '\n'),
+                                     '\n\nmcmc <- ',
+                                     paste(format(mcmc),
+                                           collapse = '\n')))
 ```
 
 ```{r}
 # Input UI
-ui <- fluidPage(
+ui <- fluidPage(fitStyles,
   fluidRow(
     column(6,
            funcmcmc
     ),
     column(6,
            textOutput('param'),
-           verbatimTextOutput("avgroll"),
-           tags$head(
-             tags$style(
-               "#avgroll{ font-size:12px; overflow-y:scroll; max-height: 220px}")
-           )
+           verbatimTextOutput("avgroll")
     )
   ),
   fluidRow(
@@ -121,26 +210,29 @@ server <- function(input, output) {
   #   'Output:'
   # })
   output$avgroll <- renderPrint({
-    "SIMLIST"
-    rundat()$simlist
-  }) 
+    simlist <- rundat()$simlist
+    printNarrow(head(simlist, 100))
+    if (length(simlist) > 100)
+      cat("... and", length(simlist) - 100, "more values\n")
+  })
   output$dist <- renderPlot({
     # data <- density(rundat())
     # plot(data, main="Random Walk Density")
     # polygon(data, col="steelblue4", border="steelblue1")
-    ggplot(rundat(), aes(x = simlist)) + 
-      geom_density(fill = 'steelblue4',
+    ggplot(rundat(), aes(x = simlist)) +
+      geom_density(fill = siteAccent,
+                   colour = siteAccent,
                    adjust=2,
-                   alpha = .5)
-  })
+                   alpha = .35) +
+      siteTheme
+  }, bg = "#131313")
 }
 shinyApp(ui = ui, server = server)
 ```
 
 
 
-***********************************
-##### Monte-Carlo Inegration
+## Monte-Carlo
 
 $$\int_{0}^{4} \sin(x^{x})dx$$
 ```{r}
@@ -148,15 +240,11 @@ mcf <- function(x){
   return(sin(x**x))
 }
 
-funcmcf <- aceEditor("mcf",
-                     value = paste('mcf <- ',
-                                   paste(format(mcf),
-                                         collapse = '\n'),
-                                   'integrate(mcf,0,4)'),
-                     mode = 'r',
-                     theme = 'dawn',
-                     readOnly = TRUE,
-                     height = '100px')
+funcmcf <- codeEditor("mcf",
+                      value = paste('mcf <- ',
+                                    paste(format(mcf),
+                                          collapse = '\n'),
+                                    '\nintegrate(mcf,0,4)'))
 ```
 
 ```{r}
@@ -165,19 +253,15 @@ MCint <- function(){
   simlist <- mcf(runif(n, 0, 4))
   list('mu' = mean(simlist)*4, 'simlist' = simlist)
 }
-funcmc <- aceEditor("MCint",
-                    value = paste('MCint <- ',
-                                  paste(format(MCint),
-                                        collapse = '\n')),
-                    mode = 'r',
-                    theme = 'dawn',
-                    readOnly = TRUE,
-                    height = '150px')
+funcmc <- codeEditor("MCint",
+                     value = paste('MCint <- ',
+                                   paste(format(MCint),
+                                         collapse = '\n')))
 
 ```
 
 ```{r}
-ui <- fluidPage(useShinyjs(),
+ui <- fluidPage(useShinyjs(), fitStyles,
                 fluidRow(
                   column(6,
                          funcmcf
@@ -193,15 +277,7 @@ ui <- fluidPage(useShinyjs(),
                   ),
                   column(6,
                          verbatimTextOutput('out2'),
-                         tags$head(
-                           tags$style(
-                             "#out2{ font-size:12px; overflow-y: scroll; max-height: 100px}")
-                         ),
-                         verbatimTextOutput('samp'),
-                         tags$head(
-                           tags$style(
-                             "#samp{ font-size:12px; overflow-y: scroll; max-height: 250px}")
-                         )
+                         verbatimTextOutput('samp')
                   )
                 )
                 
@@ -222,36 +298,32 @@ server <- function(input, output) {
     out
   })
   output$samp <- renderPrint({
-    data <- data.frame("simlist" = mcintrun2()$simlist)
-    data
+    simlist <- mcintrun2()$simlist
+    printNarrow(head(data.frame("simlist" = simlist), 10))
+    cat("... and", length(simlist) - 10, "more rows\n")
   })
 }
 shinyApp(ui = ui ,server = server)
 ```
 
 
-***********************************
-##### Pythagrian Theorom Calculator  
+## Pythagorean Theorom  
 
 ```{r}
 hypotenuse <- function(a,b){
   sqrt((a**2) + (b**2))
 }
-funchypo <- aceEditor("hypotenuse",
-                      value = paste(format(hypotenuse), collapse = '\n'),
-                      mode = 'r',
-                      theme = 'dawn',
-                      readOnly = TRUE,
-                      height = '90px')
+funchypo <- codeEditor("hypotenuse",
+                       value = paste(format(hypotenuse), collapse = '\n'))
 ```
 
 ```{r}
 # Input UI
-ui <- fluidPage(
+ui <- fluidPage(fitStyles,
   mainPanel(
     plotOutput("triangle",
                height = 500,
-               width = 800)),
+               width = "100%")),
   column(4,
          fluidRow(
            funchypo
@@ -280,54 +352,56 @@ ui <- fluidPage(
 server <- function(input, output) {
   output$triangle <- renderPlot({
     hyp <- hypotenuse(input$a,input$b)
-    ggplot() + 
+    ggplot() +
       geom_line(
         aes(x = c(0,0),
-            y = c(0,input$a))) + 
+            y = c(0,input$a)),
+        colour = "#f2f2f2") +
       geom_line(
         aes(x = c(0,input$b),
-            y = c(input$a,0))) + 
+            y = c(input$a,0)),
+        colour = siteAccent,
+        linewidth = 1) +
       geom_line(
         aes(x = c(input$b,0),
-            y = c(0,0)))+ 
+            y = c(0,0)),
+        colour = "#f2f2f2")+
       ylim(0,
-           max(c(input$a,input$b))) + 
+           max(c(input$a,input$b))) +
       xlim(0,
-           max(c(input$a,input$b))) + 
+           max(c(input$a,input$b))) +
       geom_label(
         aes(x=(0.5*(input$b)),
-            y=0, 
+            y=0,
             label=paste('b =',input$b)),
-        size = 5) +
+        size = 5,
+        fill = "#1c1c1f", colour = "#f2f2f2") +
       geom_label(
         aes(x= 0,
             y=(0.5*(input$a)),
             label=paste('a =',input$a)),
-        size = 5) +
+        size = 5,
+        fill = "#1c1c1f", colour = "#f2f2f2") +
       geom_label(
         aes(x = (input$b/2),
-            y = (input$a/2), 
+            y = (input$a/2),
             label=paste('c =',round(hyp,3))),
         size = 5,
-        col = 'blue') +
+        fill = "#1c1c1f", colour = siteAccent) +
+      siteTheme +
       theme(
-        panel.background = element_rect(fill = "gray100"),
-        # plot.background = element_blank(),
-        panel.grid.major = element_line(color = "gray85"),
-        panel.grid.minor = element_blank(),
         axis.text = element_blank(),
         axis.ticks = element_blank(),
         axis.title = element_blank()
       )
-  })
+  }, bg = "#131313")
 }
 shinyApp(ui = ui, server = server)
 ``` 
 
 
 
-***********************************
-##### Tetrahedron Dice Simulation
+## Tetrahedron Dice
 
 ```{r}
 diceRoll <- function(nroll,nrep){
@@ -343,17 +417,13 @@ diceRoll <- function(nroll,nrep){
   list("mu" = mean(simlist1),"data" = simlist1)
 }
 
-funcdice <- aceEditor("diceRoll",
-                      value = paste(format(diceRoll), collapse = '\n'),
-                      mode = 'r',
-                      theme = 'dawn',
-                      readOnly = TRUE,
-                      height = '230px')
+funcdice <- codeEditor("diceRoll",
+                       value = paste(format(diceRoll), collapse = '\n'))
 ```
 
 ```{r} 
 # Input UI
-ui <- fluidPage(useShinyjs(),
+ui <- fluidPage(useShinyjs(), fitStyles,
                 fluidRow(
                   column(7,
                          funcdice),
@@ -368,11 +438,7 @@ ui <- fluidPage(useShinyjs(),
                                         value = 1000),
                            actionButton('simulate',label = 'Simulate & Average')
                          ),
-                         verbatimTextOutput("avgroll"),
-                         tags$head(
-                           tags$style(
-                             "#avgroll{ font-size:12px; overflow-y: scroll; max-height: 100px}")
-                         )
+                         verbatimTextOutput("avgroll")
                   )
                 ),
                 fluidRow(
@@ -392,16 +458,17 @@ server <- function(input, output) {
     data <- data.frame('rolls' = roll()$data)
     mu <- data.frame('mu' = roll()$mu)
     ggplot(data, aes(x = rolls))+
-      geom_density(fill = 'steelblue4', alpha = .5, adjust = 2) + 
-      geom_label(aes(x = mu$mu, y = 0.5, label = paste0('mean = ',mu$mu)))
-  })
+      geom_density(fill = siteAccent, colour = siteAccent, alpha = .35, adjust = 2) +
+      geom_label(aes(x = mu$mu, y = 0.5, label = paste0('mean = ',mu$mu)),
+                 fill = "#1c1c1f", colour = siteAccent) +
+      siteTheme
+  }, bg = "#131313")
 }
 shinyApp(ui = ui, server = server)
 ```
 
 
-***********************************
-##### MCMC cryptography algorithm
+## Cryptography
 ```{r}
 
 message <- "coincidences in general are great stumbling blocks in the way of that class of thinkers who have been educated to know nothing of the theory of probabilities that theory to which the most glorious objects of human research are indebted for the most glorious of illustrations edgar allen poe the murders in the rue morgue morpheus this is your last chance after this there is no turning back you take the blue pill the story ends you wake up in your bed and believe whatever you want to believe you take the red pill you stay in wonderland and i show you how deep the rabbit hole goes"
@@ -531,40 +598,28 @@ decode <- function(codemess,map,currFunc,
     }
   }
 }
-funcdecode <- aceEditor("decode",
-                        value = paste(format(decode), collapse = '\n'),
-                        mode = 'r',
-                        theme = 'dawn',
-                        readOnly = TRUE,
-                        height = '500px')
+funcdecode <- codeEditor("decode",
+                         value = paste(format(decode), collapse = '\n'))
 ```
 
 ```{r} 
 # Input UI
-ui <- fluidPage(useShinyjs(),
+ui <- fluidPage(useShinyjs(), fitStyles,
+                tags$head(tags$style("#codemess{ font-size:12px; }")),
                 column(7,
                        funcdecode
                 ),
                 column(5,
                        wellPanel(
                          textOutput('codemess'),
-                         tags$head(
-                           tags$style(type="text/css",
-                                      "#codemess{ font-size:12px; overflow-y: scroll; max-height: 220px}")),
                          actionButton('run',label = 'Decrypt')
                        )
                 ),
                 column(5,
-                       verbatimTextOutput("code"),
-                       tags$head(
-                         tags$style(
-                           "#code{ font-size:12px;overflow-y: scroll; max-height: 220px}")
-                       ),
-                       verbatimTextOutput('outmsg',placeholder = TRUE),
-                       tags$head(
-                         tags$style(
-                           "#outmsg{ font-size:12px; overflow-y: scroll; max-height: 220px}")
-                       )
+                       tagAppendAttributes(verbatimTextOutput("code"),
+                                           class = "wrap-text"),
+                       tagAppendAttributes(verbatimTextOutput('outmsg',placeholder = TRUE),
+                                           class = "wrap-text")
                 )
                 
                 
