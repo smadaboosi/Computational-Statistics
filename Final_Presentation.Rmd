@@ -114,6 +114,33 @@ setInterval(function () {
 }, 300);
 ```
 
+```{js}
+// When boosi.org embeds this document, tell it how tall the document is, so its
+// frame grows to fit with no scroll bar of its own. Does nothing when opened directly.
+(function () {
+  if (window.parent === window) return;
+  var ALLOWED = ['https://boosi.org', 'https://www.boosi.org', 'https://boosi.me', 'https://www.boosi.me'];
+  var last = 0;
+  function send() {
+    // Measure the content, not the window: the window is as tall as the frame,
+    // so it would never let the frame shrink back for a shorter tab.
+    var b = document.body;
+    if (!b) return;
+    var cs = getComputedStyle(b);
+    var h = Math.ceil(b.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
+    if (Math.abs(h - last) < 2) return;
+    last = h;
+    ALLOWED.forEach(function (origin) {
+      window.parent.postMessage({ type: 'embed-height', height: h }, origin);
+    });
+  }
+  if (window.ResizeObserver) new ResizeObserver(send).observe(document.body);
+  window.addEventListener('load', send);
+  if (window.jQuery) jQuery(document).on('shown.bs.tab', function () { setTimeout(send, 50); });
+  setInterval(send, 500); // also catches the app frames above as they resize
+})();
+```
+
 
 # {.tabset .tabset-fade}
 
