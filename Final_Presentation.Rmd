@@ -144,7 +144,7 @@ setInterval(function () {
 
 # {.tabset .tabset-fade}
 
-## Random Walk
+## 1. Random Walk
 ```{r}
 
 target <- function(x,l){
@@ -258,7 +258,7 @@ shinyApp(ui = ui, server = server)
 
 
 
-## Monte-Carlo
+## 2. Monte-Carlo
 
 $$\int_{0}^{4} \sin(x^{x})dx$$
 ```{r}
@@ -333,7 +333,7 @@ shinyApp(ui = ui ,server = server)
 ```
 
 
-## Pythagorean Theorom  
+## 3. Pythagorean Theorem  
 
 ```{r}
 hypotenuse <- function(a,b){
@@ -427,7 +427,7 @@ shinyApp(ui = ui, server = server)
 
 
 
-## Tetrahedron Dice
+## 4. Tetrahedron Dice
 
 ```{r}
 diceRoll <- function(nroll,nrep){
@@ -494,7 +494,7 @@ shinyApp(ui = ui, server = server)
 ```
 
 
-## Cryptography
+## 5. Cryptography
 ```{r}
 
 message <- "coincidences in general are great stumbling blocks in the way of that class of thinkers who have been educated to know nothing of the theory of probabilities that theory to which the most glorious objects of human research are indebted for the most glorious of illustrations edgar allen poe the murders in the rue morgue morpheus this is your last chance after this there is no turning back you take the blue pill the story ends you wake up in your bed and believe whatever you want to believe you take the red pill you stay in wonderland and i show you how deep the rabbit hole goes"
