@@ -62,7 +62,7 @@ h1, h2, h3, h4 {
   background: none;
   color: var(--fg);
   font-weight: 300;
-  font-size: 1rem;
+  font-size: 0.95rem;
   letter-spacing: 0.06em;
   font-variant: small-caps;
   transition: background 0.15s ease, color 0.15s ease;
