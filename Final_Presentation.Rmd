@@ -145,7 +145,6 @@ setInterval(function () {
 # {.tabset .tabset-fade}
 
 ## Random Walk
-$$Poisson \ random \ variable \ with\  parameter \ \lambda$$
 ```{r}
 
 target <- function(x,l){
